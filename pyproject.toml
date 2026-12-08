@@ -1,0 +1,21 @@
+[project]
+name = "omnireserve"
+version = "1.0.0"
+description = "Omnichannel inventory reservation, checkout saga and fulfilment allocation engine"
+requires-python = ">=3.12"
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+testpaths = ["tests"]
+markers = [
+    "integration: needs Postgres and spawns replicas + mock payment provider",
+]
+
+[tool.ruff]
+line-length = 130
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "B", "I"]
+ignore = ["E741", "B008"]   # short loop names; FastAPI Header() defaults are idiomatic

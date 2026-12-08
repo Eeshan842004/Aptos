@@ -1,0 +1,6 @@
+-r requirements.txt
+pytest==9.2.0
+pytest-asyncio==1.5.0
+hypothesis==6.170.33
+ruff==0.17.6
+pip-audit==2.10.1

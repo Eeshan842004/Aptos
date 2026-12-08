@@ -1,0 +1,79 @@
+# docker compose up        -> Postgres + mock payment provider + TWO engine replicas
+# docker compose --profile harness run --rm harness python -m harness.run_dod   -> full acceptance run
+# scripts/dod_docker.sh    -> acceptance run that also kill -9s a replica mid-flight
+name: omnireserve
+
+x-app: &app
+  build: { context: ., target: app }
+  image: omnireserve-app:1.0.0
+  env_file: .env.example
+  environment: &app-env
+    DATABASE_URL: postgresql://${POSTGRES_USER:-omni}:${POSTGRES_PASSWORD:-omni_local_only}@postgres:5432/${POSTGRES_DB:-omnireserve}
+    PAYMENT_URL: http://payment-mock:9000
+  depends_on:
+    postgres: { condition: service_healthy }
+    payment-mock: { condition: service_healthy }
+  restart: unless-stopped        # a crash restarts it; `docker kill` keeps it down until `docker compose start`
+  stop_grace_period: 15s
+  read_only: true
+  tmpfs: [/tmp]
+  security_opt: ["no-new-privileges:true"]
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-omni}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-omni_local_only}
+      POSTGRES_DB: ${POSTGRES_DB:-omnireserve}
+    command: ["postgres", "-c", "max_connections=200", "-c", "shared_buffers=256MB"]
+    volumes: [pgdata:/var/lib/postgresql/data]
+    ports: ["127.0.0.1:${POSTGRES_HOST_PORT:-55432}:5432"]   # non-default host port avoids clashing with a local Postgres
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  payment-mock:
+    build: { context: ., target: harness }
+    image: omnireserve-harness:1.0.0
+    command: ["uvicorn", "harness.mock_payment:app", "--host", "0.0.0.0", "--port", "9000", "--no-access-log"]
+    environment:
+      MOCK_SEED: ${MOCK_SEED:-aptos-p1}
+      MOCK_DECLINE_PCT: "15"
+      MOCK_TIMEOUT_PCT: "5"
+    ports: ["127.0.0.1:${PAYMENT_HOST_PORT:-9000}:9000"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:9000/healthz', timeout=2)"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  app1:
+    <<: *app
+    environment: { <<: *app-env, REPLICA_ID: app1 }
+    ports: ["127.0.0.1:8001:8000"]
+
+  app2:
+    <<: *app
+    environment: { <<: *app-env, REPLICA_ID: app2 }
+    ports: ["127.0.0.1:8002:8000"]
+
+  harness:
+    profiles: ["harness"]
+    image: omnireserve-harness:1.0.0
+    user: "0:0"                  # test tooling only: needs to write reports into the bind-mounted ./harness/out
+    build: { context: ., target: harness }
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-omni}:${POSTGRES_PASSWORD:-omni_local_only}@postgres:5432/${POSTGRES_DB:-omnireserve}
+      PAYMENT_URL: http://payment-mock:9000
+      TARGET_URLS: http://app1:8000,http://app2:8000
+      TEST_ADMIN_DSN: postgresql://${POSTGRES_USER:-omni}:${POSTGRES_PASSWORD:-omni_local_only}@postgres:5432/postgres
+    volumes: ["./harness/out:/srv/harness/out"]
+    depends_on:
+      app1: { condition: service_healthy }
+      app2: { condition: service_healthy }
+
+volumes:
+  pgdata:
