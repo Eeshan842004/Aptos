@@ -1,0 +1,11 @@
+Docker Compose acceptance run on the official images (GitHub Actions, 8 Dec 2026)
+Matching report: dod_report_docker_official.json
+
+machine : 4 vCPU, 15 GB RAM, Docker 29.4.2, x86_64
+images  : postgres (PostgreSQL) 16.16 / Python 3.12.16
+tests   : make test-docker -> 63 passed in 30.08s
+
+From `docker events` and timestamped harness logs, in seconds relative to load start:
+  app1 events: signal 15 at -15.9s, signal 15 at -7.2s   (containers restarted by `up --build`, before the load)
+               signal 9  at +7.6s                        (the chaos kill -9, mid-load)
+  SIGKILL -> first poll with reserved = 0, open holds = 0, open sagas = 0: 314.7s
