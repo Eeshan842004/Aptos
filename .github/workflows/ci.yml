@@ -22,8 +22,8 @@ jobs:
     env:
       TEST_ADMIN_DSN: postgresql://postgres:postgres@127.0.0.1:5432/postgres
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
           cache: pip
@@ -41,7 +41,7 @@ jobs:
     needs: test
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Build engine image
         run: docker build --target app -t omnireserve-app:${{ github.sha }} .
       - name: Scan image (fail on CRITICAL)
@@ -51,3 +51,22 @@ jobs:
           severity: CRITICAL
           exit-code: "1"
           ignore-unfixed: true
+
+  compose:
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - name: docker compose up (official images, two replicas)
+        run: docker compose up -d --build --wait
+      - name: Demo reservation
+        run: make demo
+      - name: All tests inside Docker
+        run: make test-docker
+      - name: Logs on failure
+        if: failure()
+        run: docker compose logs --tail=100
+      - name: Tear down
+        if: always()
+        run: docker compose down -v
