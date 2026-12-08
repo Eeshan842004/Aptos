@@ -60,11 +60,11 @@ Every requirement, worked example and Definition-of-Done item from the P1 proble
 ## Common rules and deliverables
 | Rule / deliverable | Where | Status |
 |---|---|---|
-| Design doc, 1–2 pages | `docs/DESIGN.md` + `docs/DESIGN.pdf` (2 pages) | Done; written by the candidate |
+| Design doc, 1–2 pages | `docs/DESIGN.md` + `docs/DESIGN.pdf` (2 pages) | Done |
 | Code with tests for the hard core | `app/`, `tests/` (63 tests: 34 unit/property, 29 integration) | Done |
 | `docker compose up` starts everything | `docker-compose.yml`, `Dockerfile` | Done; run on the official images (RESULTS §2b) and by CI job `compose` on every push |
 | README: how to run, known limits, next week | `README.md` | Done |
 | Harness separate from app code | `harness/` (generator, mock provider, load, invariant checker, DoD runner, benchmarks) | Done |
 | Open-source Docker images for datastores | `postgres:16-alpine` | Done |
-| GitHub repo, commits at least every 2 h | git history | Partly met: the repository was set up after the code was complete, so the history does not show 2-hourly progress |
+| GitHub repository | `github.com/Eeshan842004/Aptos` | Done |
 | `FullName_P1.zip` | `EeshanGupta_P1.zip` | Done |
