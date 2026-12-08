@@ -1,0 +1,695 @@
+{
+ "config": {
+  "dsn": "postgresql://omni:omni_local_only@postgres:5432/omnireserve",
+  "urls": "http://app1:8000,http://app2:8000",
+  "payment_url": "http://payment-mock:9000",
+  "shoppers": 5000,
+  "concurrency": 400,
+  "seed": 7,
+  "hot_skus": 0,
+  "shards": 1,
+  "kill_cmd": null,
+  "kill_after": 8,
+  "revive_cmd": null,
+  "revive_after": 30,
+  "recovery_timeout": 420,
+  "poll_every": 5,
+  "out": "/srv/harness/out/dod_report_docker.json"
+ },
+ "load": {
+  "run_id": "d4bdfd",
+  "seed": 7,
+  "shoppers": 5000,
+  "concurrency": 400,
+  "elapsed_s": 63.31,
+  "requests": 5599,
+  "throughput_rps": 88.4,
+  "latency_ms": {
+   "p50": 1637.7,
+   "p95": 9165.2,
+   "p99": 29488.5,
+   "mean": 3065.0
+  },
+  "reservations_by_status": {
+   "201": 634,
+   "409": 3402
+  },
+  "checkouts_by_status": {
+   "201": 570,
+   "202": 41,
+   "402": 111,
+   "409": 810
+  },
+  "client_confirmed_orders": 570,
+  "client_confirmed_units": 787,
+  "transport_errors_retried": 951,
+  "gave_up": 0,
+  "concurrent_duplicate_pairs": 31,
+  "concurrent_duplicate_mismatches": [],
+  "replays": 500,
+  "replay_mismatches": [],
+  "orders_before_replay": 722,
+  "orders_after_replay": 722
+ },
+ "chaos": [],
+ "invariants_after_load": {
+  "ok": true,
+  "checks": [
+   {
+    "check": "reserved counter == open hold ledger (every sku/node/shard)",
+    "ok": true,
+    "detail": []
+   },
+   {
+    "check": "sold counter == confirmed shipments ledger (every sku/node)",
+    "ok": true,
+    "detail": []
+   },
+   {
+    "check": "no shipments for orders that are not CONFIRMED",
+    "ok": true,
+    "detail": 0
+   },
+   {
+    "check": "initial stock AND safety stock identical to generated dataset",
+    "ok": true,
+    "detail": []
+   },
+   {
+    "check": "sold + reserved + available == initial for all 373 sku/node pairs",
+    "ok": true,
+    "detail": []
+   },
+   {
+    "check": "no oversell: available >= 0 everywhere",
+    "ok": true,
+    "detail": []
+   },
+   {
+    "check": "no shard row below its safety stock",
+    "ok": true,
+    "detail": []
+   },
+   {
+    "check": "no node below safety stock (per sku/node, online never used safety units)",
+    "ok": true,
+    "detail": []
+   },
+   {
+    "check": "totals",
+    "ok": true,
+    "detail": {
+     "initial": 1226,
+     "reserved": 103,
+     "sold": 816
+    }
+   },
+   {
+    "check": "every CONFIRMED order ships exactly the lines the shopper requested",
+    "ok": true,
+    "detail": []
+   },
+   {
+    "check": "order status counts",
+    "ok": true,
+    "detail": {
+     "CONFIRMED": 590,
+     "PAYMENT_DECLINED": 127,
+     "PAYMENT_FAILED": 4,
+     "PAYMENT_UNKNOWN": 1
+    }
+   },
+   {
+    "check": "reservation status counts",
+    "ok": true,
+    "detail": {
+     "ACTIVE": 66,
+     "CHECKOUT": 1,
+     "CONSUMED": 590,
+     "RELEASED": 131
+    }
+   },
+   {
+    "check": "money: confirmed orders == captured charges (exactly once, right amount)",
+    "ok": true,
+    "detail": []
+   },
+   {
+    "check": "money: captured total == confirmed total (+ captures of sagas still finishing, mid-run only)",
+    "ok": true,
+    "detail": {
+     "captured": 111328400,
+     "confirmed": 111328400,
+     "in_flight": 0,
+     "provider_stats": {
+      "charge_calls": 726,
+      "duplicate_charge_calls": 4
+     }
+    }
+   },
+   {
+    "check": "every 201 Created seen by clients (570) is a CONFIRMED order",
+    "ok": true,
+    "detail": []
+   },
+   {
+    "check": "per order: units in each 201 response == units shipped for that order",
+    "ok": true,
+    "detail": []
+   },
+   {
+    "check": "units promised by 201 responses <= units sold",
+    "ok": true,
+    "detail": {
+     "client_units": 787,
+     "db_sold": 816
+    }
+   }
+  ]
+ },
+ "recovery_polls": [
+  {
+   "t": 65.2,
+   "reserved": 103,
+   "s_since_last_hold": 3.893322,
+   "open_holds": 67,
+   "open_sagas": 1
+  },
+  {
+   "t": 70.2,
+   "reserved": 102,
+   "s_since_last_hold": 8.910033,
+   "open_holds": 66,
+   "open_sagas": 0
+  },
+  {
+   "t": 75.2,
+   "reserved": 102,
+   "s_since_last_hold": 13.925243,
+   "open_holds": 66,
+   "open_sagas": 0
+  },
+  {
+   "t": 80.2,
+   "reserved": 102,
+   "s_since_last_hold": 18.939891,
+   "open_holds": 66,
+   "open_sagas": 0
+  },
+  {
+   "t": 85.2,
+   "reserved": 102,
+   "s_since_last_hold": 23.95183,
+   "open_holds": 66,
+   "open_sagas": 0
+  },
+  {
+   "t": 90.3,
+   "reserved": 102,
+   "s_since_last_hold": 28.969622,
+   "open_holds": 66,
+   "open_sagas": 0
+  },
+  {
+   "t": 95.3,
+   "reserved": 102,
+   "s_since_last_hold": 33.982531,
+   "open_holds": 66,
+   "open_sagas": 0
+  },
+  {
+   "t": 100.3,
+   "reserved": 102,
+   "s_since_last_hold": 38.997558,
+   "open_holds": 66,
+   "open_sagas": 0
+  },
+  {
+   "t": 105.3,
+   "reserved": 102,
+   "s_since_last_hold": 44.015627,
+   "open_holds": 66,
+   "open_sagas": 0
+  },
+  {
+   "t": 110.3,
+   "reserved": 102,
+   "s_since_last_hold": 49.03372,
+   "open_holds": 66,
+   "open_sagas": 0
+  },
+  {
+   "t": 115.3,
+   "reserved": 102,
+   "s_since_last_hold": 54.048781,
+   "open_holds": 66,
+   "open_sagas": 0
+  },
+  {
+   "t": 120.4,
+   "reserved": 102,
+   "s_since_last_hold": 59.068759,
+   "open_holds": 66,
+   "open_sagas": 0
+  },
+  {
+   "t": 125.4,
+   "reserved": 102,
+   "s_since_last_hold": 64.086747,
+   "open_holds": 66,
+   "open_sagas": 0
+  },
+  {
+   "t": 130.4,
+   "reserved": 102,
+   "s_since_last_hold": 69.102566,
+   "open_holds": 66,
+   "open_sagas": 0
+  },
+  {
+   "t": 135.4,
+   "reserved": 102,
+   "s_since_last_hold": 74.117401,
+   "open_holds": 66,
+   "open_sagas": 0
+  },
+  {
+   "t": 140.4,
+   "reserved": 102,
+   "s_since_last_hold": 79.137276,
+   "open_holds": 66,
+   "open_sagas": 0
+  },
+  {
+   "t": 145.4,
+   "reserved": 102,
+   "s_since_last_hold": 84.153077,
+   "open_holds": 66,
+   "open_sagas": 0
+  },
+  {
+   "t": 150.5,
+   "reserved": 102,
+   "s_since_last_hold": 89.167504,
+   "open_holds": 66,
+   "open_sagas": 0
+  },
+  {
+   "t": 155.5,
+   "reserved": 102,
+   "s_since_last_hold": 94.183299,
+   "open_holds": 66,
+   "open_sagas": 0
+  },
+  {
+   "t": 160.5,
+   "reserved": 102,
+   "s_since_last_hold": 99.199932,
+   "open_holds": 66,
+   "open_sagas": 0
+  },
+  {
+   "t": 165.5,
+   "reserved": 102,
+   "s_since_last_hold": 104.217937,
+   "open_holds": 66,
+   "open_sagas": 0
+  },
+  {
+   "t": 170.5,
+   "reserved": 102,
+   "s_since_last_hold": 109.236999,
+   "open_holds": 66,
+   "open_sagas": 0
+  },
+  {
+   "t": 175.5,
+   "reserved": 102,
+   "s_since_last_hold": 114.252925,
+   "open_holds": 66,
+   "open_sagas": 0
+  },
+  {
+   "t": 180.6,
+   "reserved": 102,
+   "s_since_last_hold": 119.267423,
+   "open_holds": 66,
+   "open_sagas": 0
+  },
+  {
+   "t": 185.6,
+   "reserved": 102,
+   "s_since_last_hold": 124.281871,
+   "open_holds": 66,
+   "open_sagas": 0
+  },
+  {
+   "t": 190.6,
+   "reserved": 102,
+   "s_since_last_hold": 129.29813,
+   "open_holds": 66,
+   "open_sagas": 0
+  },
+  {
+   "t": 195.6,
+   "reserved": 102,
+   "s_since_last_hold": 134.316077,
+   "open_holds": 66,
+   "open_sagas": 0
+  },
+  {
+   "t": 200.6,
+   "reserved": 102,
+   "s_since_last_hold": 139.329057,
+   "open_holds": 66,
+   "open_sagas": 0
+  },
+  {
+   "t": 205.6,
+   "reserved": 102,
+   "s_since_last_hold": 144.34534,
+   "open_holds": 66,
+   "open_sagas": 0
+  },
+  {
+   "t": 210.6,
+   "reserved": 102,
+   "s_since_last_hold": 149.359222,
+   "open_holds": 66,
+   "open_sagas": 0
+  },
+  {
+   "t": 215.7,
+   "reserved": 102,
+   "s_since_last_hold": 154.375661,
+   "open_holds": 66,
+   "open_sagas": 0
+  },
+  {
+   "t": 220.7,
+   "reserved": 102,
+   "s_since_last_hold": 159.393641,
+   "open_holds": 66,
+   "open_sagas": 0
+  },
+  {
+   "t": 225.7,
+   "reserved": 102,
+   "s_since_last_hold": 164.412617,
+   "open_holds": 66,
+   "open_sagas": 0
+  },
+  {
+   "t": 230.7,
+   "reserved": 102,
+   "s_since_last_hold": 169.42957,
+   "open_holds": 66,
+   "open_sagas": 0
+  },
+  {
+   "t": 235.7,
+   "reserved": 102,
+   "s_since_last_hold": 174.445664,
+   "open_holds": 66,
+   "open_sagas": 0
+  },
+  {
+   "t": 240.7,
+   "reserved": 102,
+   "s_since_last_hold": 179.462539,
+   "open_holds": 66,
+   "open_sagas": 0
+  },
+  {
+   "t": 245.8,
+   "reserved": 102,
+   "s_since_last_hold": 184.478717,
+   "open_holds": 66,
+   "open_sagas": 0
+  },
+  {
+   "t": 250.8,
+   "reserved": 102,
+   "s_since_last_hold": 189.494597,
+   "open_holds": 66,
+   "open_sagas": 0
+  },
+  {
+   "t": 255.8,
+   "reserved": 102,
+   "s_since_last_hold": 194.51213,
+   "open_holds": 66,
+   "open_sagas": 0
+  },
+  {
+   "t": 260.8,
+   "reserved": 102,
+   "s_since_last_hold": 199.527665,
+   "open_holds": 66,
+   "open_sagas": 0
+  },
+  {
+   "t": 265.8,
+   "reserved": 102,
+   "s_since_last_hold": 204.540255,
+   "open_holds": 66,
+   "open_sagas": 0
+  },
+  {
+   "t": 270.8,
+   "reserved": 102,
+   "s_since_last_hold": 209.556239,
+   "open_holds": 66,
+   "open_sagas": 0
+  },
+  {
+   "t": 275.9,
+   "reserved": 102,
+   "s_since_last_hold": 214.575737,
+   "open_holds": 66,
+   "open_sagas": 0
+  },
+  {
+   "t": 280.9,
+   "reserved": 102,
+   "s_since_last_hold": 219.587922,
+   "open_holds": 66,
+   "open_sagas": 0
+  },
+  {
+   "t": 285.9,
+   "reserved": 102,
+   "s_since_last_hold": 224.612893,
+   "open_holds": 66,
+   "open_sagas": 0
+  },
+  {
+   "t": 290.9,
+   "reserved": 102,
+   "s_since_last_hold": 229.628481,
+   "open_holds": 66,
+   "open_sagas": 0
+  },
+  {
+   "t": 295.9,
+   "reserved": 102,
+   "s_since_last_hold": 234.645131,
+   "open_holds": 66,
+   "open_sagas": 0
+  },
+  {
+   "t": 301.0,
+   "reserved": 79,
+   "s_since_last_hold": 239.662208,
+   "open_holds": 53,
+   "open_sagas": 0
+  },
+  {
+   "t": 306.0,
+   "reserved": 58,
+   "s_since_last_hold": 244.683143,
+   "open_holds": 39,
+   "open_sagas": 0
+  },
+  {
+   "t": 311.0,
+   "reserved": 53,
+   "s_since_last_hold": 249.697957,
+   "open_holds": 36,
+   "open_sagas": 0
+  },
+  {
+   "t": 316.0,
+   "reserved": 46,
+   "s_since_last_hold": 254.712157,
+   "open_holds": 32,
+   "open_sagas": 0
+  },
+  {
+   "t": 321.0,
+   "reserved": 38,
+   "s_since_last_hold": 259.723356,
+   "open_holds": 25,
+   "open_sagas": 0
+  },
+  {
+   "t": 326.0,
+   "reserved": 27,
+   "s_since_last_hold": 264.737199,
+   "open_holds": 19,
+   "open_sagas": 0
+  },
+  {
+   "t": 331.0,
+   "reserved": 5,
+   "s_since_last_hold": 269.751235,
+   "open_holds": 4,
+   "open_sagas": 0
+  },
+  {
+   "t": 336.1,
+   "reserved": 5,
+   "s_since_last_hold": 274.768974,
+   "open_holds": 4,
+   "open_sagas": 0
+  },
+  {
+   "t": 341.1,
+   "reserved": 0,
+   "s_since_last_hold": 279.78812,
+   "open_holds": 0,
+   "open_sagas": 0
+  }
+ ],
+ "seconds_from_kill_to_quiescent": 341.1,
+ "seconds_from_last_hold_created_to_quiescent": 279.8,
+ "invariants_final": {
+  "ok": true,
+  "checks": [
+   {
+    "check": "reserved counter == open hold ledger (every sku/node/shard)",
+    "ok": true,
+    "detail": []
+   },
+   {
+    "check": "sold counter == confirmed shipments ledger (every sku/node)",
+    "ok": true,
+    "detail": []
+   },
+   {
+    "check": "no shipments for orders that are not CONFIRMED",
+    "ok": true,
+    "detail": 0
+   },
+   {
+    "check": "initial stock AND safety stock identical to generated dataset",
+    "ok": true,
+    "detail": []
+   },
+   {
+    "check": "sold + reserved + available == initial for all 373 sku/node pairs",
+    "ok": true,
+    "detail": []
+   },
+   {
+    "check": "no oversell: available >= 0 everywhere",
+    "ok": true,
+    "detail": []
+   },
+   {
+    "check": "no shard row below its safety stock",
+    "ok": true,
+    "detail": []
+   },
+   {
+    "check": "no node below safety stock (per sku/node, online never used safety units)",
+    "ok": true,
+    "detail": []
+   },
+   {
+    "check": "totals",
+    "ok": true,
+    "detail": {
+     "initial": 1226,
+     "reserved": 0,
+     "sold": 816
+    }
+   },
+   {
+    "check": "every CONFIRMED order ships exactly the lines the shopper requested",
+    "ok": true,
+    "detail": []
+   },
+   {
+    "check": "order status counts",
+    "ok": true,
+    "detail": {
+     "CONFIRMED": 590,
+     "PAYMENT_DECLINED": 128,
+     "PAYMENT_FAILED": 4
+    }
+   },
+   {
+    "check": "reservation status counts",
+    "ok": true,
+    "detail": {
+     "CONSUMED": 590,
+     "EXPIRED": 66,
+     "RELEASED": 132
+    }
+   },
+   {
+    "check": "money: confirmed orders == captured charges (exactly once, right amount)",
+    "ok": true,
+    "detail": []
+   },
+   {
+    "check": "money: captured total == confirmed total (+ captures of sagas still finishing, mid-run only)",
+    "ok": true,
+    "detail": {
+     "captured": 111328400,
+     "confirmed": 111328400,
+     "in_flight": 0,
+     "provider_stats": {
+      "charge_calls": 726,
+      "duplicate_charge_calls": 4
+     }
+    }
+   },
+   {
+    "check": "every 201 Created seen by clients (570) is a CONFIRMED order",
+    "ok": true,
+    "detail": []
+   },
+   {
+    "check": "per order: units in each 201 response == units shipped for that order",
+    "ok": true,
+    "detail": []
+   },
+   {
+    "check": "units promised by 201 responses <= units sold",
+    "ok": true,
+    "detail": {
+     "client_units": 787,
+     "db_sold": 816
+    }
+   },
+   {
+    "check": "quiescent: reserved stock == 0",
+    "ok": true,
+    "detail": 0
+   },
+   {
+    "check": "quiescent: no leaked holds (ACTIVE/CHECKOUT)",
+    "ok": true,
+    "detail": 0
+   },
+   {
+    "check": "quiescent: every saga reached a terminal state",
+    "ok": true,
+    "detail": 0
+   }
+  ]
+ },
+ "DOD_PASS": true
+}

@@ -1,0 +1,35 @@
+{
+ "seed": 2027,
+ "orders": 2000,
+ "feasible_orders": 2000,
+ "budget": {
+  "max_expansions": 20000,
+  "time_limit_ms": 50
+ },
+ "results": {
+  "greedy_nearest": {
+   "split_shipment_rate_pct": 97.1,
+   "mean_shipments": 2.954,
+   "mean_distance_km": 259.6
+  },
+  "greedy_cover": {
+   "split_shipment_rate_pct": 34.85,
+   "mean_shipments": 1.351,
+   "mean_distance_km": 700.6
+  },
+  "exact": {
+   "split_shipment_rate_pct": 34.85,
+   "mean_shipments": 1.349,
+   "mean_distance_km": 632.8
+  }
+ },
+ "exact_search_ms": {
+  "p50": 0.241,
+  "p95": 0.699,
+  "p99": 1.012,
+  "max": 3.428
+ },
+ "proven_optimal_pct": 100.0,
+ "orders_with_fewer_shipments_than_greedy": 1890,
+ "orders_where_exact_worse_than_any_greedy": 0
+}
