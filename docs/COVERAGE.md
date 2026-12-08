@@ -21,7 +21,7 @@ Every requirement, worked example and Definition-of-Done item from the P1 proble
 |---|---|---|---|
 | Zero oversell across replicas with no global lock | per-row conditional UPDATE, PK-ordered locking, CHECK constraints | last-unit race ×10, 200-shopper herd, DoD 373/373 pairs | PASS |
 | Represent and resolve payment "unknown" | `PAYMENT_UNKNOWN` state, lookup, then cancel-by-key fence | `test_payment_unknown_*`, `test_payment_lost_in_flight_is_fenced…` | PASS |
-| Set-cover allocation that beats greedy, with a stated cost | iterative deepening B&B, 20k expansions / 50 ms bound | 34.85% vs 97.1% split rate; p95 0.75 ms | PASS |
+| Set-cover allocation that beats greedy, with a stated cost | iterative deepening B&B, 20k expansions / 50 ms bound | 34.85% vs 97.1% split rate; p95 0.70 ms | PASS |
 | Saga recovery: what is persisted, who resumes | `orders` row + lease; `Saga.resume_due` on every replica | `test_crash_after_payment_before_allocation…`, DESIGN §5 | PASS |
 
 ## Completion levels
@@ -54,7 +54,7 @@ Every requirement, worked example and Definition-of-Done item from the P1 proble
 | 5,000 concurrent checkouts, 50 SKUs, ~1,200 units; invariant per SKU/node | `docs/evidence/dod_report_*.json` | PASS |
 | No node below safety stock; no allocation without stock | checker: safety, conservation, shipments == reserved lines | PASS |
 | 500 random idempotency replays: identical, no new orders | 500/500; orders 725 → 725 (native), 722 → 722 (Docker) | PASS |
-| Replica killed mid-run; after 6 min reserved = 0 and invariant holds | native ≤ 322 s, Docker ≤ 333 s after the kill (see RESULTS §2 on the bound) | PASS |
+| Replica killed mid-run; after 6 min reserved = 0 and invariant holds | native ≤ 322 s, Docker 315 s after the kill (RESULTS §1, §2b; see §2 on the bound) | PASS |
 | Split-shipment rate at or below greedy (Level 2: strictly) | 34.85% < 97.1% | PASS |
 
 ## Common rules and deliverables
@@ -62,9 +62,9 @@ Every requirement, worked example and Definition-of-Done item from the P1 proble
 |---|---|---|
 | Design doc, 1–2 pages | `docs/DESIGN.md` + `docs/DESIGN.pdf` (2 pages) | Done; written by the candidate |
 | Code with tests for the hard core | `app/`, `tests/` (63 tests: 34 unit/property, 29 integration) | Done |
-| `docker compose up` starts everything | `docker-compose.yml`, `Dockerfile` | Done; validated with stand-in base images (RESULTS §2) |
+| `docker compose up` starts everything | `docker-compose.yml`, `Dockerfile` | Done; run on the official images (RESULTS §2b) and by CI job `compose` on every push |
 | README: how to run, known limits, next week | `README.md` | Done |
 | Harness separate from app code | `harness/` (generator, mock provider, load, invariant checker, DoD runner, benchmarks) | Done |
 | Open-source Docker images for datastores | `postgres:16-alpine` | Done |
-| GitHub repo, commits at least every 2 h | — | **Candidate action** (not done here, by request) |
+| GitHub repo, commits at least every 2 h | git history | Partly met: the repository was set up after the code was complete, so the history does not show 2-hourly progress |
 | `FullName_P1.zip` | `EeshanGupta_P1.zip` | Done |

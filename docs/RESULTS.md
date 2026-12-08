@@ -36,18 +36,33 @@ This uses the unmodified `docker-compose.yml`. The harness runs in its own conta
 | Orders | 590 CONFIRMED, 128 DECLINED, 4 FAILED. Captured ₹11,13,284.00 = confirmed ₹11,13,284.00 |
 | Conservation, safety, ledgers, client promises | All 20 checks pass (373 pairs) |
 | Idempotency | 500/500 identical, order count 722 before and after, 0 duplicate mismatches, 0 gave up (951 failovers) |
-| Recovery | Reserved = 0 at poll t = 341.1 s from load start. The kill was at about 8 s, so this is **≤ 333 s after the kill** |
+| Recovery | Reserved = 0 at poll t = 341.1 s from load start. The report does not record the kill time; the kill is sent after the load starts, so this is **at most 341 s after the kill** (limit: 360 s). §2b measures it directly |
 | Load duration | 63.3 s (slower than native because of container networking on 2 vCPUs) |
 
 **What the recovery bound really is.** By specification, a hold lives for 5 minutes. So a cart abandoned late in a long run is legitimately still reserved 300 s later. The engine guarantees something precise: every hold is released within **TTL + one sweep tick (1 s)** of its creation, whichever replica created it and whichever replica died.
 
 The load script therefore abandons carts only during the first 30 s (`--abandon-window`). That keeps "reserved = 0 at kill + 6 min" true even on a slow machine. Carts that check out are never left holding stock. Before I added this window, the Docker run reached reserved = 0 about 343–358 s after the kill, which met the limit by a thin margin.
 
-**About the images.** Docker Hub is blocked in my development sandbox. To exercise the real `Dockerfile` and `docker-compose.yml`, I did two things:
+**About the images in this run.** Docker Hub was blocked in my development sandbox. To exercise the real `Dockerfile` and `docker-compose.yml`, I did two things:
 - Imported the VM's own filesystem as a stand-in base image, tagged `python:3.12-slim`.
 - Wrote a small stand-in for `postgres:16-alpine` that reproduces the official image's init behaviour.
 
-Both build targets came from the unmodified Dockerfile, pip installed the pinned requirements, and `docker compose up --wait` brought all four services to healthy. On a normal machine Compose pulls the official images instead.
+Both build targets came from the unmodified Dockerfile, pip installed the pinned requirements, and `docker compose up --wait` brought all four services to healthy. On a normal machine Compose pulls the official images instead. §2b is that run.
+
+## 2b. Docker Compose on the official images (`docs/evidence/dod_report_docker_official.json`)
+A GitHub Actions runner (4 vCPU, 15 GB RAM) took a freshly unzipped copy of the code, pulled `postgres:16-alpine` (16.16) and `python:3.12-slim` (3.12.16), and ran `docker compose up -d --build --wait`, `make demo`, `make test-docker` (**63 passed**) and `scripts/dod_docker.sh`. A temporary wrapper timestamped `docker events` and the harness log to measure the kill time (`docs/evidence/dod_official_timing.txt`).
+
+| Item | Result |
+|---|---|
+| Load | 5,000 shoppers, concurrency 400, 45.6 s. 2,307 client requests retried with the same key; 0 gave up |
+| Chaos | **`kill -9` of app1 7.6 s after the load started** |
+| Orders | 575 CONFIRMED, 119 PAYMENT_DECLINED, 2 PAYMENT_FAILED. Captured ₹10,94,100.00 = confirmed ₹10,94,100.00 |
+| Invariants | All 20 final checks pass (373 SKU/node pairs) |
+| Idempotency | 500/500 replays identical, order count 696 before and after; 35 simultaneous duplicate pairs, 0 mismatches |
+| Recovery | Reserved = 0, holds = 0, open sagas = 0 **314.7 s after the kill** (limit: 360 s) |
+| Client-observed latency | p50 949 ms, p95 5,327 ms, p99 7,946 ms, 122 req/s, including the injected payment stalls |
+
+Every push also runs `docker compose up`, `make demo` and `make test-docker` on the official images (CI job `compose`).
 
 ## 3. Allocation vs greedy (`docs/evidence/alloc_bench.json`)
 Command: `python -m harness.alloc_bench --orders 2000`

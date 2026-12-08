@@ -45,7 +45,7 @@ No Docker? See [Running without Docker](#running-without-docker). Shortcuts: `ma
 | 5,000 concurrent checkouts, 50 SKUs, ~1,200 units, `sold + reserved + available = initial` per SKU/node | **PASS** — 373/373 pairs, counters cross-checked against independent ledgers |
 | No node below safety stock; no allocation without stock | **PASS** — enforced by `CHECK` constraints and verified |
 | 500 random idempotency replays: identical responses, no new orders | **PASS** — 500/500 byte-identical, orders 725 → 725 |
-| Replica `kill -9` mid-run; after 6 min reserved = 0, invariant holds | **PASS** — reserved = 0 within ≤ 322 s of the kill (native) and ≤ 333 s (Docker Compose) |
+| Replica `kill -9` mid-run; after 6 min reserved = 0, invariant holds | **PASS** — reserved = 0 within ≤ 322 s of the kill (native) and 315 s (Docker Compose, official images) |
 | Split-shipment rate below the printed greedy baseline (Level 2: strictly) | **PASS** — 34.85 % vs greedy 97.1 % (2,000 orders) |
 | Payment UNKNOWN handled (Level 2) | **PASS** — hold kept, lookup → cancel-fence; money == provider ledger |
 | Hot-SKU sharding with measured gain (Level 3) | **1.84×** throughput (600 → 1,104 reservations/s) |
@@ -200,7 +200,7 @@ Mock payment tokens: `tok_live` (random by key: 15 % decline, 5 % timeout), `tok
 ## Configuration
 
 Environment variables (defaults in [`.env.example`](.env.example)): hold TTL, payment timeout and grace, saga and
-idempotency leases, sweep interval, allocation budget, pool sizes. Compose database credentials come from
+idempotency leases, sweep interval, allocation budget, pool sizes (Compose loads that file into both replicas). Compose database credentials come from
 `POSTGRES_USER / POSTGRES_PASSWORD / POSTGRES_DB` (local-only defaults; set real ones via a `.env` file that is
 never committed). Containers run as a non-root user with a read-only root filesystem.
 
@@ -212,7 +212,8 @@ harness/      data generator, mock payment provider, load script, DoD runner, in
 tests/        unit (allocator) + integration (two real replicas, SIGKILL, races)
 docs/         DESIGN.md (+ 2-page PDF), RESULTS.md, COVERAGE.md (requirement matrix), evidence/
 scripts/      local_stack.sh (no-Docker stack), dod_docker.sh (chaos run on Compose)
-.github/      CI: lint, CVE audit, tests, allocation benchmark, image build + Trivy scan (fails on CRITICAL)
+.github/      CI: lint, CVE audit, tests, allocation benchmark, image build + Trivy scan (fails on CRITICAL),
+              docker compose up + all tests on the official images
 ```
 
 ## Known limitations
@@ -227,10 +228,10 @@ scripts/      local_stack.sh (no-Docker stack), dod_docker.sh (chaos run on Comp
 * **Recovery window vs run length**: a hold lives 5 minutes by specification, so carts abandoned at the very end
   of a run stay reserved until 300 s later. The engine releases every hold within TTL + 1 s of its creation;
   the load script only abandons carts in the first 30 s (`--abandon-window`) so that "reserved = 0 six minutes
-  after a mid-run kill" holds even on a slow machine (measured: ≤ 322 s native, ≤ 333 s Docker).
-* Docker Hub was unreachable from the development sandbox, so the unmodified `Dockerfile`/`docker-compose.yml`
-  were exercised with locally built stand-in base images (details in `docs/RESULTS.md`). On a normal machine
-  Compose pulls the official `python:3.12-slim` and `postgres:16-alpine`.
+  after a mid-run kill" holds even on a slow machine (measured: ≤ 322 s native, 315 s Docker).
+* The latency and throughput figures above come from a development sandbox that could not reach Docker Hub.
+  The Compose stack, all 63 tests and the acceptance run were later repeated on the official `python:3.12-slim`
+  and `postgres:16-alpine` images on a 4-vCPU CI runner (`docs/RESULTS.md` §2b).
 * No authentication/authorisation — out of scope for the exercise; would sit at an API gateway.
 
 ## What I would do next with another week
