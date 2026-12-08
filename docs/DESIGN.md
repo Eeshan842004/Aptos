@@ -31,7 +31,8 @@ app1 replica: api.py -> idempotency.py (POST writes)
 app2 replica: same modules and workers as app1
 
 app1 + app2 -> PostgreSQL 16 (only datastore): stock, reservations,
-              reservation_lines, orders, idempotency_keys, shipments, saga_log
+              reservation_lines, orders, idempotency_keys, shipments, saga_log,
+              nodes, skus
 
 harness/ is separate from the service.
 ```
@@ -42,6 +43,7 @@ harness/ is separate from the service.
 
 | Table | Purpose / guard |
 |---|---|
+| `nodes`, `skus` | Node type and coordinates; SKU price. |
 | `stock(sku,node_id,shard)` | Quantity columns; CHECKs cap `reserved + sold` at `initial_qty` and `GREATEST(initial_qty - safety_qty, 0)`. |
 | `reservations`, `reservation_lines` | Holds, expiry and shard allocations. States: `ACTIVE`, `CHECKOUT`, `CONSUMED`, `RELEASED`, `EXPIRED`. |
 | `orders` | **The persisted saga state**: status, payment data and lease. States: `PENDING_PAYMENT`, `PAYMENT_UNKNOWN`, `PAID`, `CONFIRMED`, `PAYMENT_DECLINED`, `PAYMENT_FAILED`, `ALLOCATION_FAILED`, `REFUNDED`. |
@@ -72,7 +74,7 @@ I derive `available` as `initial - reserved - sold` (online free also subtracts 
 | Commit fails after capture | Transient retries from `PAID`; permanent -> `ALLOCATION_FAILED`, refund + release. | No transient refund; permanent failure is compensated. |
 | Provider stays down | Keep the hold; back off reconciliation. | Unknown payment must not release stock. |
 
-Evidence: 63 tests, 500/500 identical replays, 20/20 final checks. Native `reserved = 0` was reached 322.3 s after recorded SIGKILL. Docker JSON omits the kill event: 341.1 s is from load start; the wrapper kills at about 8 s, so ~333 s post-kill is inferred. Docker used documented stand-in images because Hub was unavailable.
+Evidence: 63 tests, 500/500 identical replays, 20/20 final checks. Native `reserved = 0` was reached 322.3 s after recorded SIGKILL. Docker JSON omits the kill event: 341.1 s is from load start, so the bound is at most 341 s after the kill. That run used stand-in images; a later run on official images reached 0 at 314.7 s after a measured SIGKILL.
 
 ## 7. Allocation algorithm (fewest shipments, then distance)
 
